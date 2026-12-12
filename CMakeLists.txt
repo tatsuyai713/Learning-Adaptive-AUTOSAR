@@ -171,6 +171,22 @@ find_package(OpenSSL REQUIRED)
 if(ARA_COM_USE_VSOMEIP)
   set(VSOMEIP_PREFIX "/opt/vsomeip" CACHE PATH "vsomeip install prefix")
   link_directories(${VSOMEIP_PREFIX}/lib)
+
+  # vsomeip <= 3.4 ships service discovery and E2E as separate plugin
+  # libraries; from 3.5 on they are part of libvsomeip3. Link the plugins only
+  # when they exist so both layouts work.
+  set(AUTOSAR_VSOMEIP_LIBRARIES vsomeip3)
+  foreach(_autosar_vsomeip_plugin vsomeip3-sd vsomeip3-e2e)
+    find_library(
+      _autosar_${_autosar_vsomeip_plugin}_library
+      NAMES ${_autosar_vsomeip_plugin}
+      PATHS "${VSOMEIP_PREFIX}/lib"
+      NO_DEFAULT_PATH
+    )
+    if(_autosar_${_autosar_vsomeip_plugin}_library)
+      list(APPEND AUTOSAR_VSOMEIP_LIBRARIES ${_autosar_vsomeip_plugin})
+    endif()
+  endforeach()
 endif()
 
 if(ARA_COM_USE_ICEORYX)
@@ -1136,9 +1152,7 @@ if(ARA_COM_USE_VSOMEIP)
 
   target_link_libraries(
     ara_com
-    vsomeip3
-    vsomeip3-sd
-    vsomeip3-e2e
+    ${AUTOSAR_VSOMEIP_LIBRARIES}
   )
 endif()
 
@@ -1290,9 +1304,7 @@ if(ARA_COM_USE_VSOMEIP)
 
   target_link_libraries(
     autosar_vsomeip_routing_manager
-    vsomeip3
-    vsomeip3-sd
-    vsomeip3-e2e
+    ${AUTOSAR_VSOMEIP_LIBRARIES}
   )
 endif()
 
