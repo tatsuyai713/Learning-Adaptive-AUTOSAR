@@ -10,6 +10,7 @@
 #include <ara/com/event.h>
 #include <ara/com/internal/binding_factory.h>
 #include <ara/com/sample_ptr.h>
+#include <ara/com/serialization.h>
 #include <ara/com/service_handle_type.h>
 #include <ara/com/service_proxy_base.h>
 #include <ara/com/service_skeleton_base.h>
@@ -766,7 +767,7 @@ namespace ara
 
                 T mutable_message = message;
                 basic_cdr_stream sizer;
-                move(sizer, mutable_message, false);
+                move(sizer, mutable_message, NotKeyArg{});
                 const std::size_t payload_size = sizer.position();
 
                 std::vector<std::uint8_t> output(payload_size + 4U, 0U);
@@ -777,7 +778,7 @@ namespace ara
 
                 basic_cdr_stream writer;
                 writer.set_buffer(reinterpret_cast<char *>(output.data() + 4U), payload_size);
-                write(writer, mutable_message, false);
+                write(writer, mutable_message, NotKeyArg{});
                 return output;
             }
 
@@ -794,7 +795,7 @@ namespace ara
                 reader.set_buffer(
                     reinterpret_cast<char *>(const_cast<std::uint8_t *>(payload.data() + 4U)),
                     payload.size() - 4U);
-                read(reader, message, false);
+                read(reader, message, NotKeyArg{});
                 return true;
             }
         } // namespace detail

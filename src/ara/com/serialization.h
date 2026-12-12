@@ -26,6 +26,19 @@ namespace ara
     {
         namespace detail
         {
+            /// @brief Third argument of the generated CDR move/write/read
+            ///        functions. cyclonedds-cxx 0.10 takes `bool as_key`;
+            ///        11.x takes `key_mode key` (and a pointer overload that
+            ///        `false` must not select). This converts to `false` or
+            ///        to `key_mode::not_key`, whichever the API takes.
+            struct NotKeyArg
+            {
+                constexpr operator bool() const noexcept { return false; }
+
+                template <typename E, typename = decltype(E::not_key)>
+                constexpr operator E() const noexcept { return E::not_key; }
+            };
+
 #if defined(ARA_COM_USE_CYCLONEDDS) && (ARA_COM_USE_CYCLONEDDS == 1)
             using org::eclipse::cyclonedds::core::cdr::move;
             using org::eclipse::cyclonedds::core::cdr::read;
@@ -41,15 +54,15 @@ namespace ara
                         move(
                             std::declval<org::eclipse::cyclonedds::core::cdr::basic_cdr_stream &>(),
                             std::declval<U &>(),
-                            false),
+                            NotKeyArg{}),
                         write(
                             std::declval<org::eclipse::cyclonedds::core::cdr::basic_cdr_stream &>(),
                             std::declval<U &>(),
-                            false),
+                            NotKeyArg{}),
                         read(
                             std::declval<org::eclipse::cyclonedds::core::cdr::basic_cdr_stream &>(),
                             std::declval<U &>(),
-                            false),
+                            NotKeyArg{}),
                         std::true_type{});
 
                 template <typename>
@@ -133,7 +146,7 @@ namespace ara
 
                 T mutable_value = value;
                 basic_cdr_stream sizer;
-                move(sizer, mutable_value, false);
+                move(sizer, mutable_value, detail::NotKeyArg{});
                 const std::size_t payload_size = sizer.position();
 
                 std::vector<std::uint8_t> buffer(payload_size + 4U, 0U);
@@ -144,7 +157,7 @@ namespace ara
 
                 basic_cdr_stream writer;
                 writer.set_buffer(reinterpret_cast<char *>(buffer.data() + 4U), payload_size);
-                write(writer, mutable_value, false);
+                write(writer, mutable_value, detail::NotKeyArg{});
                 return buffer;
             }
 
@@ -167,7 +180,7 @@ namespace ara
                     reader.set_buffer(
                         reinterpret_cast<char *>(const_cast<std::uint8_t *>(data + 4U)),
                         size - 4U);
-                    read(reader, value, false);
+                    read(reader, value, detail::NotKeyArg{});
                     return core::Result<T>::FromValue(std::move(value));
                 }
                 catch (...)
@@ -198,7 +211,7 @@ namespace ara
                     reader.set_buffer(
                         reinterpret_cast<char *>(const_cast<std::uint8_t *>(data + 4U)),
                         maxSize - 4U);
-                    read(reader, value, false);
+                    read(reader, value, detail::NotKeyArg{});
                     const std::size_t consumed = 4U + reader.position();
                     return core::Result<std::pair<T, std::size_t>>::FromValue(
                         std::make_pair(std::move(value), consumed));
