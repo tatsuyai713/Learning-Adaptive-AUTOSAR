@@ -16,7 +16,7 @@ namespace ara
     {
         namespace
         {
-            std::string X509NameToString(X509_NAME *name)
+            std::string X509NameToString(const X509_NAME *name)
             {
                 if (name == nullptr)
                 {
